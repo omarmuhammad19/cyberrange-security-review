@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/cyberrange.sqlite
+security_reports/*.tmp
