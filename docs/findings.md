@@ -167,3 +167,34 @@ Each finding is confirmed manually against the running application (http://127.0
 **Evidence after fix:** to be added.
 **Regression test:** to be added.
 
+## F-06: Path Traversal in /challenge-file allows reading arbitrary server files
+
+| Field | Value |
+|-------|-------|
+| Route / function | GET /challenge-file/<path:filename>, challenge_file() in app.py |
+| Attacker role | Any logged-in user |
+| Preconditions | A valid account (any role) |
+| Assets affected | Full application source code (app.py), potentially the SQLite database file and any other file readable by the server process |
+| STRIDE | Information Disclosure |
+| Severity | Critical |
+| Severity justification | Any authenticated user can read any file on the server that the Flask process can access, including the full source code, which exposes every other vulnerability's implementation details and any hardcoded secrets |
+| Threat model link | M8 |
+
+**Steps to reproduce**
+1. Log in with any account (reproduced here with curl so the browser does not normalize the ".." path):
+curl -i -c cookies.txt -d "identity=maya" -d "password=MayaPass!2026" http://127.0.0.1:5000/login
+2. Request a file outside the uploads folder using URL-encoded traversal:
+curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
+
+**Expected:** 404 Not Found, since app.py is not inside instance/uploads.
+**Actual:** `HTTP/1.1 200 OK` with `Content-Disposition: attachment; filename=app.py` and the full 17097-byte source file returned.
+
+**Root cause:** challenge_file() builds the file path with `os.path.join(UPLOAD_FOLDER, filename)` directly from the URL, with no check that the resolved path stays inside UPLOAD_FOLDER (e.g. no use of `os.path.realpath` plus a prefix check, and no filename sanitization such as `werkzeug.utils.secure_filename`).
+
+**Impact:** any authenticated user can read any file the server process can access, most critically the full application source code, which reveals SECRET_KEY, the database path, and the implementation of every other vulnerability.
+
+**Evidence before fix:** docs/evidence/F-06-path-traversal-response.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added. 
