@@ -102,3 +102,36 @@ Each finding is confirmed manually against the running application (http://127.0
 **Fix:** to be added.
 **Evidence after fix:** to be added.
 **Regression test:** to be added.
+
+## F-04: Duplicate scoring on repeated correct flag submissions
+
+| Field | Value |
+|-------|-------|
+| Route / function | POST /submit/<challenge_id>, submit() in app.py |
+| Attacker role | Any player who is a member of a team |
+| Preconditions | A team has already solved a challenge once |
+| Assets affected | Leaderboard integrity, competition scores |
+| STRIDE | Tampering |
+| Severity | High |
+| Severity justification | Any team can inflate its own score without limit simply by resubmitting a flag it already knows is correct, directly undermining the fairness of the competition |
+| Threat model link | M2 |
+
+**Steps to reproduce**
+1. Log in as maya (team NullPointers) and open /leaderboard/1. Score is 0.
+2. Submit the correct flag `flag{cookie_crumbs}` on /challenge/1. Leaderboard score becomes 100.
+3. Submit the exact same correct flag again on /challenge/1.
+4. Reload /leaderboard/1.
+
+**Expected:** the score stays at 100, since the team already solved this challenge; the server should recognize the challenge is already solved and award no further points (or reject the duplicate submission).
+**Actual:** the score becomes 200. Each correct submission inserts a new row into `solves` and adds the challenge's points again, with no check for an existing solve.
+
+**Root cause:** submit() in app.py always runs `INSERT INTO solves(...)` when the flag is correct, with no prior check such as `SELECT 1 FROM solves WHERE team_id=? AND challenge_id=?`, and the `solves` table has no UNIQUE(team_id, challenge_id) constraint to prevent it at the database level either.
+
+**Impact:** any team can achieve an unbounded leaderboard score by resubmitting a flag it already solved, making the competition's scoring meaningless.
+
+**Evidence before fix:** docs/evidence/F-04-leaderboard-before-dup.png
+**Evidence after fix (duplicate accepted):** docs/evidence/F-04-leaderboard-after-dup.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added.
