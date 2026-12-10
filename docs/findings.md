@@ -198,3 +198,34 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 **Fix:** to be added.
 **Evidence after fix:** to be added.
 **Regression test:** to be added. 
+
+## F-07: Unpublished challenges are exposed through the normal pages (Broken Access Control)
+
+| Field | Value |
+|-------|-------|
+| Route / function | GET /competition/<cid> (competition()), GET /challenge/<challenge_id> (challenge()) |
+| Attacker role | Any logged-in player |
+| Preconditions | A valid account (any role) |
+| Assets affected | Unpublished challenge content (title, description, hint, flag submission) |
+| STRIDE | Information Disclosure |
+| Severity | High |
+| Severity justification | Any player, using only the normal UI and no tools, can see and attempt challenges the competition organizers have not released yet, giving some players an unfair advantage |
+| Threat model link | M5 |
+
+**Steps to reproduce**
+1. Log in as maya (a regular player, not author or admin).
+2. Open /competition/1 and look at the list of challenges.
+3. Open /challenge/3 directly ("Team Spirit", is_published = 0 in the database).
+
+**Expected:** "Team Spirit" should not appear in the competition's challenge list, and opening /challenge/3 directly should return 404 for a player.
+**Actual:** the unpublished challenge appears in the normal list alongside published ones, and its full page (description, hint, flag submission form) loads normally.
+
+**Root cause:** competition() runs `SELECT * FROM challenges WHERE competition_id=?` and challenge() runs `SELECT * FROM challenges WHERE id=?`, neither filtering on `is_published`. The published/unpublished distinction is only enforced in the admin management screens, not on the player-facing read paths.
+
+**Impact:** organizers cannot stage or hide challenges before a competition goes live; any player can see and solve challenges meant to be hidden, undermining the competition's fairness independently of the API over-exposure in F-03.
+
+**Evidence before fix:** docs/evidence/F-07-unpublished-in-list.png, docs/evidence/F-07-unpublished-challenge-page.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added.
