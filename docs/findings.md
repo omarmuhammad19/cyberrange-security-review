@@ -229,3 +229,33 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 **Fix:** to be added.
 **Evidence after fix:** to be added.
 **Regression test:** to be added.
+
+## F-08: Hardcoded default SECRET_KEY and debug=True in a reachable configuration
+
+| Field | Value |
+|-------|-------|
+| Route / function | Application configuration (lines near the top of app.py) and app.run() |
+| Attacker role | Any logged-in user (for the traceback), or anyone who reads the public source repository (for the key) |
+| Preconditions | The app is run without a SECRET_KEY environment variable set, which is the default way it starts |
+| Assets affected | Session integrity (role spoofing), source code and file paths, and an interactive remote code execution console |
+| STRIDE | Elevation of Privilege, Information Disclosure |
+| Severity | Critical |
+| Severity justification | debug=True exposes Werkzeug's interactive debugger to any request that triggers a server error, which can allow arbitrary code execution; the hardcoded SECRET_KEY lets anyone who has read the source (or extracted it via F-06, or read it via F-05's {{config}}) forge a signed session cookie for any role |
+| Threat model link | M10 |
+
+**Steps to reproduce**
+1. Log in with any account.
+2. Open `http://127.0.0.1:5000/search?q={{1/0}}` (using the SSTI confirmed in F-05 to trigger a genuine Python exception).
+
+**Expected:** a generic error page with no internal details, because a production server should never expose stack traces or a code-execution console to users.
+**Actual:** Werkzeug's interactive debugger page is shown, including the full Python traceback, server file paths, and (depending on the Werkzeug version/PIN state) an interactive console capable of running arbitrary Python on the server.
+
+**Root cause:** `app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")` falls back to a fixed, publicly-known value whenever the SECRET_KEY environment variable is not set, which is how the app is normally started. Separately, `app.run(host="127.0.0.1", port=5000, debug=True)` is hardcoded to always run in debug mode.
+
+**Impact:** combined with any flaw that triggers a server-side exception (such as the SSTI in F-05), an attacker gets a remote Python console on the server. Independently, the hardcoded SECRET_KEY allows forging a session cookie that claims any role (e.g. admin) without ever needing valid credentials.
+
+**Evidence before fix:** docs/evidence/F-08-debug-traceback.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added.
