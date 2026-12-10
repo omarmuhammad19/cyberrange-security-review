@@ -135,3 +135,35 @@ Each finding is confirmed manually against the running application (http://127.0
 **Fix:** to be added.
 **Evidence after fix:** to be added.
 **Regression test:** to be added.
+
+## F-05: Server-Side Template Injection (SSTI) in /search
+
+| Field | Value |
+|-------|-------|
+| Route / function | GET /search, search() in app.py, via page() -> render_template_string |
+| Attacker role | Any logged-in user |
+| Preconditions | A valid account (any role) |
+| Assets affected | Application secrets (SECRET_KEY), potentially full server compromise |
+| STRIDE | Elevation of Privilege |
+| Severity | Critical |
+| Severity justification | An authenticated user can execute Jinja2 expressions on the server and read internal configuration, including SECRET_KEY, which in turn allows forging authenticated sessions for any role |
+| Threat model link | M6 |
+
+**Steps to reproduce**
+1. Log in with any account.
+2. Open `http://127.0.0.1:5000/search?q={{7*7}}`.
+3. Open `http://127.0.0.1:5000/search?q={{config}}`.
+
+**Expected:** the search box echoes the literal text typed (e.g. the page shows `{{7*7}}` as plain text).
+**Actual:** step 2 shows `49` instead of `{{7*7}}`, proving the input is evaluated as a Jinja2 template. Step 3 shows the Flask app's internal config object, including the value of `SECRET_KEY`, in the page.
+
+**Root cause:** `page()` wraps every HTML body (built with raw f-strings containing user input such as the search text) in `render_template_string()`, which compiles and executes the string as a Jinja2 template rather than treating it as plain text to escape.
+
+**Impact:** an authenticated user can read server secrets, and with SECRET_KEY exposed can forge a signed session cookie claiming any role (e.g. admin), bypassing authentication entirely. This also implies a path to remote code execution through further Jinja2 payloads, which was not exploited further to avoid damaging the environment.
+
+**Evidence before fix:** docs/evidence/F-05-ssti-calc.png, docs/evidence/F-05-ssti-config-leak.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added.
+
