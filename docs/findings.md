@@ -63,3 +63,42 @@ Each finding is confirmed manually against the running application (http://127.0
 **Fix:** to be added.
 **Evidence after fix:** to be added.
 **Regression test:** to be added.
+
+## F-03: API endpoints leak data beyond the caller's authorization
+
+| Field | Value |
+|-------|-------|
+| Route / function | GET /api/challenge/<cid> (api_challenge), GET /api/team/<tid>/activity (api_team_activity) |
+| Attacker role | Any logged-in player |
+| Preconditions | A valid account (any role) |
+| Assets affected | Challenge flag hashes, unpublished challenge content, other teams' submitted flags |
+| STRIDE | Information Disclosure |
+| Severity | High |
+| Severity justification | Any logged-in player can read the correct-flag hash and every other team's submitted flags, breaking the fairness of the competition without needing any special privilege |
+| Threat model link | M3, M4 |
+
+**Steps to reproduce (part A: flag_hash and unpublished challenges)**
+1. Log in as maya (a player).
+2. Open /api/challenge/1 and note the full JSON, including `flag_hash`.
+3. Open /api/challenge/3 ("Team Spirit", is_published = 0 in the database). The full challenge body is returned even though it is unpublished.
+
+**Expected:** the response should only contain fields safe for a player (title, description, points) for published challenges, and 404 for unpublished ones.
+**Actual:** api_challenge() returns `jsonify(dict(c))`, the entire database row, for any challenge ID, published or not.
+
+**Steps to reproduce (part B: cross-team activity)**
+1. Log in as omar (member of team 2, PacketPirates) in one session and submit any flag on /challenge/1.
+2. Log in as maya (member of team 1, NullPointers) in another session.
+3. Open /api/team/2/activity.
+
+**Expected:** 403, since maya is not a member of team 2.
+**Actual:** the full submission history of team 2 is returned, including omar's submitted flag text, with no membership check at all.
+
+**Root cause:** both endpoints only check @login_required and never verify the caller's relationship to the resource (challenge visibility, team membership) before returning the full database row.
+
+**Impact:** any player can read the answer hash of every challenge before unpublished ones go live, and can see what flags every other team has been trying, undermining the competition.
+
+**Evidence before fix:** docs/evidence/F-03-api-flag-leak.png, docs/evidence/F-03-unpublished-leak.png, docs/evidence/F-03-team-activity-leak.png
+
+**Fix:** to be added.
+**Evidence after fix:** to be added.
+**Regression test:** to be added.
