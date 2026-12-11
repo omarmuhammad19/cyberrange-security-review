@@ -171,7 +171,11 @@ def dashboard():
 def competition(cid):
     comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
     if not comp: abort(404)
-    rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
+    can_see_unpublished=session.get("role") in ("admin","author")
+    if can_see_unpublished:
+        rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
+    else:
+        rows=db().execute("SELECT * FROM challenges WHERE competition_id=? AND is_published=1",(cid,)).fetchall()
     body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
     for c in rows:
         body+=f"<div class=card><h3>{c['title']}</h3><p>{c['category']} · {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>"
@@ -182,11 +186,13 @@ def competition(cid):
 def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
+    if not c["is_published"] and session.get("role") not in ("admin","author"):
+        abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
-    <div class=card>{{c.description|safe}}</div>
-    <details><summary>Hint</summary><p>{{c.hint}}</p></details>
-    {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
-    <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
+        <div class=card>{{c.description|safe}}</div>
+        <details><summary>Hint</summary><p>{{c.hint}}</p></details>
+        {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
+        <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
 
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
