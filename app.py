@@ -250,9 +250,13 @@ def profile():
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
-    path=os.path.join(app.config["UPLOAD_FOLDER"],filename)
-    if not os.path.exists(path): abort(404)
-    return send_file(path,as_attachment=True)
+    upload_root=os.path.realpath(app.config["UPLOAD_FOLDER"])
+    requested=os.path.realpath(os.path.join(upload_root,filename))
+    if not requested.startswith(upload_root+os.sep):
+        abort(404)
+    if not os.path.exists(requested):
+        abort(404)
+    return send_file(requested,as_attachment=True)
 
 @app.route("/search")
 @login_required
