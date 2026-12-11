@@ -183,10 +183,10 @@ def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
-      <div class=card>{{c.description|safe}}</div>
-      <details><summary>Hint</summary><p>{{c.hint}}</p></details>
-      {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
-      <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
+    <div class=card>{{c.description|safe}}</div>
+    <details><summary>Hint</summary><p>{{c.hint}}</p></details>
+    {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
+    <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
 
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
@@ -195,13 +195,17 @@ def submit(challenge_id):
     if not c: abort(404)
     team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
     if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
+    already_solved=conn.execute("SELECT 1 FROM solves WHERE team_id=? AND challenge_id=?",
+                                (team["id"],challenge_id)).fetchone()
     flag=request.form.get("flag","").strip()
     correct=check_password_hash(c["flag_hash"],flag)
     conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)",
-                 (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
-    if correct:
+                (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
+    if correct and already_solved:
+        flash("Correct flag, but your team already solved this challenge. No extra points.")
+    elif correct:
         conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
-                     (team["id"],challenge_id,c["points"]))
+                    (team["id"],challenge_id,c["points"]))
         flash("Correct flag! Points added.")
     else: flash("Incorrect flag.")
     conn.commit()
