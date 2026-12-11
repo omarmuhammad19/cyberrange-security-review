@@ -303,15 +303,21 @@ def api_me():
 @login_required
 def api_challenge(cid):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(cid,)).fetchone()
-    if not c: abort(404)
-    return jsonify(dict(c))
+    if not c or not c["is_published"]: abort(404)
+    safe={"id":c["id"],"competition_id":c["competition_id"],"title":c["title"],
+        "category":c["category"],"description":c["description"],"points":c["points"],
+        "hint":c["hint"],"file_name":c["file_name"]}
+    return jsonify(safe)
 
 @app.route("/api/team/<int:tid>/activity")
 @login_required
 def api_team_activity(tid):
-    rows=db().execute("""SELECT submissions.id,users.username,submissions.submitted_flag,
-      submissions.is_correct,submissions.submitted_at FROM submissions JOIN users
-      ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
+    member=db().execute("SELECT 1 FROM members WHERE team_id=? AND user_id=?",
+                        (tid,session["user_id"])).fetchone()
+    if not member: abort(403)
+    rows=db().execute("""SELECT submissions.id,users.username,submissions.is_correct,
+    submissions.submitted_at FROM submissions JOIN users
+    ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 if __name__=="__main__":
