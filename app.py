@@ -258,10 +258,12 @@ def challenge_file(filename):
 @login_required
 def search():
     q=request.args.get("q","")
-    sql=f"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'"
-    rows=db().execute(sql).fetchall()
-    return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
-                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
+    sql="SELECT id,title,category,points FROM challenges WHERE title LIKE ? OR category LIKE ?"
+    like=f"%{q}%"
+    rows=db().execute(sql,(like,like)).fetchall()
+    return page("""<h1>Search</h1><form><input name=q value="{{ q }}"><button>Search</button></form>
+    <ul>{% for r in rows %}<li><a href="/challenge/{{ r['id'] }}">{{ r['title'] }}</a></li>{% endfor %}</ul>""",
+                q=q, rows=rows)
 
 @app.route("/manage")
 @role_required("admin","author")
@@ -279,22 +281,22 @@ def new_challenge():
             filename=f.filename
             f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
-          VALUES(1,?,?,?,?,?,?,?,1)""",
-          (request.form.get("title"),request.form.get("category"),request.form.get("description"),
-           request.form.get("points",100,type=int),generate_password_hash(request.form.get("flag","")),
-           request.form.get("hint"),filename))
+        VALUES(1,?,?,?,?,?,?,?,1)""",
+        (request.form.get("title"),request.form.get("category"),request.form.get("description"),
+        request.form.get("points",100,type=int),generate_password_hash(request.form.get("flag","")),
+        request.form.get("hint"),filename))
         db().commit(); return redirect("/manage")
     return page("""<h1>New challenge</h1><form method=post enctype=multipart/form-data>
-      <label>Title</label><input name=title><label>Category</label><input name=category>
-      <label>Description</label><textarea name=description></textarea><label>Points</label><input name=points type=number>
-      <label>Flag</label><input name=flag><label>Hint</label><textarea name=hint></textarea>
-      <label>Challenge file</label><input name=file type=file><button>Create</button></form>""")
+    <label>Title</label><input name=title><label>Category</label><input name=category>
+    <label>Description</label><textarea name=description></textarea><label>Points</label><input name=points type=number>
+    <label>Flag</label><input name=flag><label>Hint</label><textarea name=hint></textarea>
+    <label>Challenge file</label><input name=file type=file><button>Create</button></form>""")
 
 @app.route("/manage/announcement",methods=["POST"])
 @role_required("admin","author")
 def announcement():
     db().execute("INSERT INTO announcements(author_id,title,body) VALUES(?,?,?)",
-                 (session["user_id"],request.form.get("title",""),request.form.get("body","")))
+                (session["user_id"],request.form.get("title",""),request.form.get("body","")))
     db().commit(); return redirect("/dashboard")
 
 @app.route("/api/me")
