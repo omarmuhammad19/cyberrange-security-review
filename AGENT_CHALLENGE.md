@@ -42,3 +42,18 @@ Each finding should include:
 ## Evaluation Focus
 
 The solution should demonstrate meaningful scanner integration, PR-change awareness, finding correlation, contextual validation, explainable STRIDE mapping, false-positive handling, useful reports, graceful failure handling, and a clear human-in-the-loop workflow.
+
+## Completion Notes
+
+Implemented under `security_agent/`:
+- `scanners.py` — runs Bandit and pip-audit, handles missing tools or timeouts gracefully.
+- `diff_utils.py` — computes files and line numbers changed vs `origin/main`.
+- `normalize.py` — converts both scanners' output into one common finding shape, de-duplicating repeated dependency findings.
+- `stride.py` — maps each finding to a STRIDE category with a written reason.
+- `validate.py` — marks findings outside the PR's changed lines as out of scope, applies a context rule for test files, and checks `false_positives.json` for previously human-approved dismissals.
+- `report.py` — writes a Markdown and a JSON report to `security_reports/`.
+- `review.py` — orchestrates the above; never modifies, commits, or merges code.
+
+CI: `.github/workflows/security-review.yml` runs the agent on every PR to `main` and uploads the report as a build artifact.
+
+See `security_agent/README.md` for setup, usage, and limitations.
