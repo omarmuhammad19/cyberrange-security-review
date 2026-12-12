@@ -8,8 +8,10 @@ each finding's context, mapping it to STRIDE, and producing a report.
 
 From the repository root:
 ```
+pip install bandit pip-audit
 python security_agent/review.py
 ```
+Both scanners must be on PATH. If one is missing the run still completes and the report says which scanner did not run.
 
 Reports are written to `security_reports/` as a timestamped
 `.md` (for people) and `.json` (for tooling) pair.

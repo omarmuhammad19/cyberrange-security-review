@@ -41,6 +41,9 @@ def _impact(finding):
 
 
 def _remediation(finding):
+    if finding.get("source") == "pip-audit":
+        return ("Upgrade the pinned version in requirements.txt to a release that is not affected "
+                "by this advisory, then re-run pip-audit to confirm the finding is gone.")
     return _REMEDIATION_BY_STRIDE.get(
         finding.get("stride_category"),
         "Review the finding in context and apply the control the scanner recommends for this check before merging.",
@@ -110,6 +113,6 @@ def write_reports(findings, scan_errors):
                     + (f":{f['line']}" if f['line'] else "") + ") — " + f['validation_note'] + "\n")
 
     with open(md_path, "w", encoding="utf-8") as f:
-        f.writelines(line + "\n" for line in lines)
+        f.writelines(lines)
 
     return md_path, json_path
