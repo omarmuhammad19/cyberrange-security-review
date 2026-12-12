@@ -269,3 +269,4 @@ Regression test: tests/test_f08_secret_key_debug.py
 | R1 | No rate limiting on /login, /submit or /team/join, so passwords and invite codes can be brute forced | M9 | Needs a rate-limit store and middleware, outside the eight findings |
 | R2 | A user can join several teams and scoring silently uses the first one | M11 | Needs UNIQUE(user_id) on members and a product decision about which team scores |
 | R3 | requirements.txt pins Flask 3.1.0 and Werkzeug 3.1.3, which the review agent reports as dependency findings | - | Accepted for a local-only teaching app; the fix is the pin bump |
+| R4 | Stored XSS: a challenge description is rendered with the Jinja `safe` filter, and announcement titles and bodies are inserted into the dashboard HTML unescaped, so an author can run script in a player's browser | M7 | Every page builds its HTML with f-strings; fixing it means moving those pages to real templates, which was outside the eight findings |
