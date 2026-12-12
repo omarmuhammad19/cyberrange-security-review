@@ -26,23 +26,24 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 """
 
 def page(body, **kwargs):
-    return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))
+    rendered = render_template_string(body, **kwargs) if kwargs else body
+    return render_template_string(LAYOUT, body=rendered)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,
- password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');
+password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');
 CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY, name TEXT UNIQUE, captain_id INTEGER,
- invite_code TEXT);
+invite_code TEXT);
 CREATE TABLE IF NOT EXISTS members(team_id INTEGER, user_id INTEGER, member_role TEXT DEFAULT 'member',
- PRIMARY KEY(team_id,user_id));
+PRIMARY KEY(team_id,user_id));
 CREATE TABLE IF NOT EXISTS competitions(id INTEGER PRIMARY KEY, name TEXT, description TEXT, status TEXT);
 CREATE TABLE IF NOT EXISTS challenges(id INTEGER PRIMARY KEY, competition_id INTEGER, title TEXT,
- category TEXT, description TEXT, points INTEGER, flag_hash TEXT, hint TEXT, file_name TEXT,
- is_published INTEGER DEFAULT 1);
+category TEXT, description TEXT, points INTEGER, flag_hash TEXT, hint TEXT, file_name TEXT,
+is_published INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, user_id INTEGER, team_id INTEGER,
- challenge_id INTEGER, submitted_flag TEXT, is_correct INTEGER, submitted_at TEXT DEFAULT CURRENT_TIMESTAMP);
+challenge_id INTEGER, submitted_flag TEXT, is_correct INTEGER, submitted_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS solves(id INTEGER PRIMARY KEY, team_id INTEGER, challenge_id INTEGER,
- points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP);
+points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY, author_id INTEGER, title TEXT, body TEXT);
 """
 
