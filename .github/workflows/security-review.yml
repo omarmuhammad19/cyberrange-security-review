@@ -1,4 +1,4 @@
-name: Security Review Agent
+name: Security Review
 
 on:
   pull_request:
@@ -9,28 +9,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
     steps:
-      - name: Checkout PR branch
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-
-      - name: Install dependencies
+          python-version: "3.11"
+      - name: Install tools and dependencies
         run: |
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip
           pip install bandit pip-audit
-
+          pip install -r requirements.txt
       - name: Run Security Review Agent
-        working-directory: security_agent
-        run: python review.py
-        continue-on-error: true
-
+        run: python security_agent/review.py
       - name: Upload report artifact
         uses: actions/upload-artifact@v4
         with:
