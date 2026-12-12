@@ -1,6 +1,6 @@
-# CyberRange — CTF Competition Platform (Vulnerable Starter)
+# CyberRange — CTF Competition Platform
 
-A deliberately vulnerable Flask application for a Secure Software Development final project.
+A Flask CTF platform for a Secure Software Development final project. The starter was deliberately vulnerable; the eight vulnerabilities found in the review are fixed on main, each with its regression test in `tests/`. Run the suite with `pytest -q`.
 **Run locally only. Do not deploy this version to the public internet.**
 
 ## Setup
