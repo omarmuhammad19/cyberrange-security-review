@@ -131,7 +131,7 @@ Regression test: tests/test_f03_api_overexposure.py
 **Impact:** any team can achieve an unbounded leaderboard score by resubmitting a flag it already solved, making the competition's scoring meaningless.
 
 **Evidence before fix:** docs/evidence/F-04-leaderboard-before-dup.png
-**Evidence after fix (duplicate accepted):** docs/evidence/F-04-leaderboard-after-dup.png
+**Evidence of the vulnerability (duplicate accepted before the fix):** docs/evidence/F-04-leaderboard-after-dup.png
 
 Fix: PR #22 (closes #20)
 Evidence after fix: covered by tests/test_f04_duplicate_scoring.py, passing on main (full suite: 18 passed)
