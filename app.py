@@ -1,7 +1,8 @@
-import os, sqlite3 ,secrets
+import os, sqlite3, secrets
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -31,19 +32,20 @@ def page(body, **kwargs):
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,
-password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');
+ password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');
 CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY, name TEXT UNIQUE, captain_id INTEGER,
-invite_code TEXT);
+ invite_code TEXT);
 CREATE TABLE IF NOT EXISTS members(team_id INTEGER, user_id INTEGER, member_role TEXT DEFAULT 'member',
-PRIMARY KEY(team_id,user_id));
+ PRIMARY KEY(team_id,user_id));
 CREATE TABLE IF NOT EXISTS competitions(id INTEGER PRIMARY KEY, name TEXT, description TEXT, status TEXT);
 CREATE TABLE IF NOT EXISTS challenges(id INTEGER PRIMARY KEY, competition_id INTEGER, title TEXT,
-category TEXT, description TEXT, points INTEGER, flag_hash TEXT, hint TEXT, file_name TEXT,
-is_published INTEGER DEFAULT 1);
+ category TEXT, description TEXT, points INTEGER, flag_hash TEXT, hint TEXT, file_name TEXT,
+ is_published INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, user_id INTEGER, team_id INTEGER,
-challenge_id INTEGER, submitted_flag TEXT, is_correct INTEGER, submitted_at TEXT DEFAULT CURRENT_TIMESTAMP);
+ challenge_id INTEGER, submitted_flag TEXT, is_correct INTEGER, submitted_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS solves(id INTEGER PRIMARY KEY, team_id INTEGER, challenge_id INTEGER,
-points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP);
+ points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_solves_team_challenge ON solves(team_id, challenge_id);
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY, author_id INTEGER, title TEXT, body TEXT);
 """
 
@@ -70,7 +72,7 @@ def setup():
         ]
         for u,e,p,r in demo:
             conn.execute("INSERT INTO users(username,email,password_hash,role) VALUES(?,?,?,?)",
-                         (u,e,generate_password_hash(p),r))
+                        (u,e,generate_password_hash(p),r))
         conn.execute("INSERT INTO teams VALUES(1,'NullPointers',2,'NULL-2026')")
         conn.execute("INSERT INTO teams VALUES(2,'PacketPirates',3,'PACKET-2026')")
         conn.execute("INSERT INTO members VALUES(1,2,'captain')")
@@ -84,7 +86,7 @@ def setup():
         ]:
             conn.execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,is_published)
                             VALUES(1,?,?,?,?,?,?,?)""",
-                         (title,cat,desc,pts,generate_password_hash(flag),hint,pub))
+                        (title,cat,desc,pts,generate_password_hash(flag),hint,pub))
         conn.execute("INSERT INTO announcements VALUES(1,1,'Welcome to Winter CTF','Welcome! Read the rules before submitting flags.')")
         conn.commit()
 
@@ -95,6 +97,12 @@ def login_required(fn):
             return redirect("/login")
         return fn(*args, **kwargs)
     return wrapper
+
+def current_role():
+    if not session.get("user_id"):
+        return None
+    row = db().execute("SELECT role FROM users WHERE id=?", (session["user_id"],)).fetchone()
+    return row["role"] if row else None
 
 def role_required(*roles):
     def deco(fn):
@@ -125,14 +133,16 @@ def register():
         try:
             cur=db().execute("INSERT INTO users(username,email,password_hash) VALUES(?,?,?)",
                 (username,email,generate_password_hash(password)))
+        
             db().commit()
+            session.clear()
             session["user_id"]=cur.lastrowid
             return redirect("/dashboard")
         except Exception:
             flash("Registration failed."); return redirect("/register")
     return page("""<h1>Create player account</h1><form method=post>
-      Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
-      <button>Create account</button></form>""")
+    Username<input name=username><label>Email</label><input name=email><label>Password</label><input name=password type=password>
+    <button>Create account</button></form>""")
 
 @app.route("/login", methods=["GET","POST"])
 def login():
@@ -147,14 +157,14 @@ def login():
             return redirect("/dashboard")
         flash("Invalid credentials.")
     return page("""<h1>Sign in to CyberRange</h1><form method=post>
-      <label>Username or email</label><input name=identity>
-      <label>Password</label><input name=password type=password><button>Sign in</button></form>
-      <p>Demo: admin / AdminPass!2026 · maya / MayaPass!2026 · omar / OmarPass!2026 · sara / SaraPass!2026</p>
-      <a href=/register>Register</a>""")
+    <label>Username or email</label><input name=identity>
+    <label>Password</label><input name=password type=password><button>Sign in</button></form>
+    <p>Demo: admin / AdminPass!2026 · maya / MayaPass!2026 · omar / OmarPass!2026 · sara / SaraPass!2026</p>
+    <a href=/register>Register</a>""")
 
 @app.route("/logout")
 def logout():
-    session.pop("user_id",None)
+    session.clear()
     return redirect("/login")
 
 @app.route("/dashboard")
@@ -172,7 +182,7 @@ def dashboard():
 def competition(cid):
     comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
     if not comp: abort(404)
-    can_see_unpublished=session.get("role") in ("admin","author")
+    can_see_unpublished=current_role() in ("admin","author")
     if can_see_unpublished:
         rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
     else:
@@ -187,7 +197,7 @@ def competition(cid):
 def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
-    if not c["is_published"] and session.get("role") not in ("admin","author"):
+    if not c["is_published"] and current_role() not in ("admin","author"):
         abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
         <div class=card>{{c.description|safe}}</div>
@@ -200,20 +210,20 @@ def challenge(challenge_id):
 def submit(challenge_id):
     conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
+    if not c["is_published"] and current_role() not in ("admin","author"): abort(404)
     team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
     if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
-    already_solved=conn.execute("SELECT 1 FROM solves WHERE team_id=? AND challenge_id=?",
-                                (team["id"],challenge_id)).fetchone()
     flag=request.form.get("flag","").strip()
     correct=check_password_hash(c["flag_hash"],flag)
     conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)",
                 (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
-    if correct and already_solved:
-        flash("Correct flag, but your team already solved this challenge. No extra points.")
-    elif correct:
-        conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
+    if correct:
+        cur=conn.execute("INSERT OR IGNORE INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
                     (team["id"],challenge_id,c["points"]))
-        flash("Correct flag! Points added.")
+        if cur.rowcount:
+            flash("Correct flag! Points added.")
+        else:
+            flash("Correct flag, but your team already solved this challenge. No extra points.")
     else: flash("Incorrect flag.")
     conn.commit()
     return redirect(f"/challenge/{challenge_id}")
@@ -252,6 +262,7 @@ def profile():
         db().commit(); flash("Profile updated."); return redirect("/profile")
     u=db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
     return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}"><button>Save</button></form>
+    
     <p class=muted>Role: {{u.role}}</p>""",u=u)
 
 @app.route("/challenge-file/<path:filename>")
@@ -289,8 +300,11 @@ def new_challenge():
     if request.method=="POST":
         f=request.files.get("file"); filename=None
         if f and f.filename:
-            filename=f.filename
-            f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
+            filename=secure_filename(f.filename)
+            if filename:
+                f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
+            else:
+                filename=None
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
         VALUES(1,?,?,?,?,?,?,?,1)""",
         (request.form.get("title"),request.form.get("category"),request.form.get("description"),
