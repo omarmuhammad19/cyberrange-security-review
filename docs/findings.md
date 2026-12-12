@@ -15,6 +15,8 @@ Each finding is confirmed manually against the running application (http://127.0
 | 7 | F-04 Duplicate scoring | High | A team inflates its own score without limit. No scanner finds it and no other finding depends on it. | No |
 | 8 | F-07 Unpublished challenges exposed | High | Players see and can solve challenges before release. Content leak, not a path to another flaw. | No |
 
+Post-fix evidence: [CyberRange regression tests passed on main (cb52dd58)](https://github.com/omarmuhammad19/cyberrange-security-review/actions/runs/48990312053).
+
 ## F-01: Any user can promote themselves to admin
 
 | Field | Value |
