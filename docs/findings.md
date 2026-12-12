@@ -260,3 +260,12 @@ Regression test: tests/test_f07_unpublished_challenges.py
 Fix: PR #30 (closes #28)
 Evidence after fix: covered by tests/test_f08_secret_key_debug.py, passing on main (full suite: 18 passed)
 Regression test: tests/test_f08_secret_key_debug.py
+
+
+## Known remaining issues (not fixed in this project)
+
+| ID | Issue | Threat model | Why it is not fixed |
+|----|-------|--------------|---------------------|
+| R1 | No rate limiting on /login, /submit or /team/join, so passwords and invite codes can be brute forced | M9 | Needs a rate-limit store and middleware, outside the eight findings |
+| R2 | A user can join several teams and scoring silently uses the first one | M11 | Needs UNIQUE(user_id) on members and a product decision about which team scores |
+| R3 | requirements.txt pins Flask 3.1.0 and Werkzeug 3.1.3, which the review agent reports as dependency findings | - | Accepted for a local-only teaching app; the fix is the pin bump |
