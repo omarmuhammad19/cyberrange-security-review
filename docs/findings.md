@@ -28,9 +28,10 @@ Each finding is confirmed manually against the running application (http://127.0
 
 **Evidence before fix:** docs/evidence/F-01-before-403.png, docs/evidence/F-01-before-admin.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be add
+Fix: PR #15 (closes #14)
+Evidence after fix: covered by tests/test_f01_profile_role.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f01_profile_role.py
+
 ## F-02: SQL Injection in /login leads to full authentication bypass
 
 | Field | Value |
@@ -60,9 +61,9 @@ Each finding is confirmed manually against the running application (http://127.0
 
 **Evidence before fix:** docs/evidence/F-02-login-success.png, docs/evidence/F-02-api-me-admin.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #17 (closes #16)
+Evidence after fix: covered by tests/test_f02_login_sqli.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f02_login_sqli.py
 
 ## F-03: API endpoints leak data beyond the caller's authorization
 
@@ -99,9 +100,9 @@ Each finding is confirmed manually against the running application (http://127.0
 
 **Evidence before fix:** docs/evidence/F-03-api-flag-leak.png, docs/evidence/F-03-unpublished-leak.png, docs/evidence/F-03-team-activity-leak.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #19 (closes #18)
+Evidence after fix: covered by tests/test_f03_api_overexposure.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f03_api_overexposure.py
 
 ## F-04: Duplicate scoring on repeated correct flag submissions
 
@@ -132,9 +133,9 @@ Each finding is confirmed manually against the running application (http://127.0
 **Evidence before fix:** docs/evidence/F-04-leaderboard-before-dup.png
 **Evidence after fix (duplicate accepted):** docs/evidence/F-04-leaderboard-after-dup.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #22 (closes #20)
+Evidence after fix: covered by tests/test_f04_duplicate_scoring.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f04_duplicate_scoring.py
 
 ## F-05: Server-Side Template Injection (SSTI) in /search
 
@@ -163,9 +164,9 @@ Each finding is confirmed manually against the running application (http://127.0
 
 **Evidence before fix:** docs/evidence/F-05-ssti-calc.png, docs/evidence/F-05-ssti-config-leak.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #23 (closes #21)
+Evidence after fix: covered by tests/test_f05_search_ssti.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f05_search_ssti.py
 
 ## F-06: Path Traversal in /challenge-file allows reading arbitrary server files
 
@@ -195,9 +196,9 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 
 **Evidence before fix:** docs/evidence/F-06-path-traversal-response.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added. 
+Fix: PR #25 (closes #24)
+Evidence after fix: covered by tests/test_f06_path_traversal.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f06_path_traversal.py
 
 ## F-07: Unpublished challenges are exposed through the normal pages (Broken Access Control)
 
@@ -226,9 +227,9 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 
 **Evidence before fix:** docs/evidence/F-07-unpublished-in-list.png, docs/evidence/F-07-unpublished-challenge-page.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #27 (closes #26)
+Evidence after fix: covered by tests/test_f07_unpublished_challenges.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f07_unpublished_challenges.py
 
 ## F-08: Hardcoded default SECRET_KEY and debug=True in a reachable configuration
 
@@ -256,6 +257,6 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 
 **Evidence before fix:** docs/evidence/F-08-debug-traceback.png
 
-**Fix:** to be added.
-**Evidence after fix:** to be added.
-**Regression test:** to be added.
+Fix: PR #30 (closes #28)
+Evidence after fix: covered by tests/test_f08_secret_key_debug.py, passing on main (full suite: 18 passed)
+Regression test: tests/test_f08_secret_key_debug.py
