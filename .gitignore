@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 instance/cyberrange.sqlite
 security_reports/*.tmp
+security_reports/*.json
+security_reports/*.md
