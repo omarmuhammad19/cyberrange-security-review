@@ -1,1 +1,6 @@
-{}
+{
+  "PIPAUDIT-pytest-PYSEC-2026-1845": {
+    "approved_by": "Omar Muhammad",
+    "reason": "pytest is a test-only dependency. It is not installed in the deployed application and no production code imports it, so the advisory (a local denial of service through /tmp/pytest-of-<user> when pytest runs on a shared UNIX host) is not reachable in the CyberRange runtime. The upstream fix is 9.0.3; the test tooling can move to it without touching the app."
+  }
+}

@@ -29,10 +29,18 @@ def main():
             scan_errors.append(err)
         changed_lines_by_file[f] = lines
 
-    bandit_raw, err = run_bandit("app.py")
-    if err:
-        scan_errors.append(err)
-    bandit_findings = normalize_bandit(bandit_raw)
+    # Scan only the Python files this PR actually changed. If none changed there is
+    # nothing for Bandit to look at, and the report says so rather than silently
+    # scanning a file the PR never touched.
+    bandit_findings = []
+    if not changed_files:
+        scan_errors.append("no changed Python files in this PR; Bandit was not run")
+    for path in changed_files:
+        bandit_raw, err = run_bandit(path)
+        if err:
+            scan_errors.append(err)
+            continue
+        bandit_findings.extend(normalize_bandit(bandit_raw))
 
     pip_audit_raw, err = run_pip_audit("requirements.txt")
     if err:
