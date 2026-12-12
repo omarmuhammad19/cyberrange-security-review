@@ -43,7 +43,7 @@ Regression test: tests/test_f01_profile_role.py
 | STRIDE | Spoofing, Elevation of Privilege |
 | Severity | Critical |
 | Severity justification | Any unauthenticated visitor can log in as an arbitrary role (e.g. admin) with no valid credentials |
-| Threat model link | Potential Lack of Input Validation for P1 Authentication |
+| Threat model link | Tool-generated: Potential Lack of Input Validation for P1 Authentication |
 
 **Steps to reproduce**
 1. Go to /login.
@@ -59,7 +59,7 @@ Regression test: tests/test_f01_profile_role.py
 
 **Impact:** complete authentication bypass; any role can be assumed without credentials.
 
-**Evidence before fix:** docs/evidence/F-02-login-success.png, docs/evidence/F-02-api-me-admin.png
+**Evidence before fix:** docs/evidence/F-02-login-success.png, docs/evidence/F-02-api-me-admin.png, docs/evidence/F-02-manage-access.png
 
 Fix: PR #17 (closes #16)
 Evidence after fix: covered by tests/test_f02_login_sqli.py, passing on main (full suite: 18 passed)

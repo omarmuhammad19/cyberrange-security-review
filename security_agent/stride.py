@@ -10,7 +10,7 @@ _STRIDE_TABLE = {
         "A fixed credential/secret lets an attacker impersonate a legitimate principal without needing the real secret."),
     "hardcoded_password_default": ("Spoofing",
         "A fixed credential/secret lets an attacker impersonate a legitimate principal without needing the real secret."),
-    "sql_injection": ("Tampering",
+    "hardcoded_sql_expressions": ("Tampering",
         "Unsanitized input reaching a SQL statement lets an attacker alter the query's logic or data."),
     "request_with_no_cert_validation": ("Spoofing",
         "Disabling certificate validation lets an attacker impersonate the remote server (MITM)."),
