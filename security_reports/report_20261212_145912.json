@@ -1,7 +1,24 @@
 {
-  "generated_at": "2026-12-12T12:51:15.393411+00:00",
+  "generated_at": "2026-12-12T14:59:12.963415+00:00",
   "scan_errors": [],
   "findings": [
+    {
+      "id": "BANDIT-B105-2",
+      "title": "hardcoded_password_string",
+      "file": "sample/bandit_demo.py",
+      "line": 2,
+      "severity": "Low",
+      "confidence": "Medium",
+      "source": "bandit",
+      "cwe": 259,
+      "raw_text": "Possible hardcoded password: 'demo-only-not-a-secret'",
+      "stride_category": "Spoofing",
+      "stride_reason": "A fixed credential/secret lets an attacker impersonate a legitimate principal without needing the real secret.",
+      "status": "confirmed",
+      "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
+      "potential_impact": "An attacker can act as another principal, so actions taken in that identity cannot be trusted. Severity is Low.",
+      "recommended_remediation": "Remove the fixed or default credential and require an authenticated identity on every request."
+    },
     {
       "id": "PIPAUDIT-flask-PYSEC-2026-1377",
       "title": "Vulnerable dependency: flask 3.1.0 (PYSEC-2026-1377)",
@@ -17,7 +34,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-flask-PYSEC-2026-2151",
@@ -34,7 +51,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-werkzeug-PYSEC-2026-2046",
@@ -51,7 +68,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-werkzeug-PYSEC-2026-2044",
@@ -68,7 +85,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-werkzeug-PYSEC-2026-2320",
@@ -85,7 +102,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-werkzeug-PYSEC-2026-4312",
@@ -102,7 +119,7 @@
       "status": "confirmed",
       "validation_note": "No context rule reduced confidence; treat as a real finding pending human review.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     },
     {
       "id": "PIPAUDIT-pytest-PYSEC-2026-1845",
@@ -119,7 +136,7 @@
       "status": "likely_false_positive",
       "validation_note": "Previously marked false positive by Omar Muhammad: pytest is a test-only dependency. It is not installed in the deployed application and no production code imports it, so the advisory (a local denial of service through /tmp/pytest-of-<user> when pytest runs on a shared UNIX host) is not reachable in the CyberRange runtime. The upstream fix is 9.0.3; the test tooling can move to it without touching the app.",
       "potential_impact": "Data or configuration can be changed without authorization, so stored records and results stop being trustworthy. Severity is High.",
-      "recommended_remediation": "Validate and parameterize every input that reaches a query, a file path, or a state change."
+      "recommended_remediation": "Upgrade the pinned version in requirements.txt to a release that is not affected by this advisory, then re-run pip-audit to confirm the finding is gone."
     }
   ]
 }
