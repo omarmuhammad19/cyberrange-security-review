@@ -25,7 +25,7 @@ Open http://127.0.0.1:5000. SQLite database is created automatically.
 
 ## Student brief
 You are the product security team reviewing CyberRange before production release.
-Read `PROJECT_BRIEF.md`. Do not assume the visible interface represents all server-side controls.
+Do not assume the visible interface represents all server-side controls.
 Review the routes, database schema, session behavior, templates, API responses, and business logic.
 
 ## Safety
