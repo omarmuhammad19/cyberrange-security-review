@@ -28,6 +28,18 @@ You are the product security team reviewing CyberRange before production release
 Do not assume the visible interface represents all server-side controls.
 Review the routes, database schema, session behavior, templates, API responses, and business logic.
 
+## Project deliverables
+
+| Deliverable | Where |
+|---|---|
+| Threat model and Level 1 DFD | docs/threat-model.md, model file docs/cyberrange-threat-model.tm7, diagram docs/level1-dfd.jpg |
+| Code review: 8 findings, priority order, evidence, fixes | docs/findings.md |
+| Fix history: issues, branches, pull requests, commits | docs/fix-history.md |
+| Evidence screenshots (before fix) | docs/evidence/ |
+| Security Review Agent | security_agent/README.md, challenge brief AGENT_CHALLENGE.md |
+| Sample agent reports | security_reports/ |
+| Regression tests | tests/ |
+
 ## Safety
 Use only localhost or an isolated teaching VM. Do not test against systems you do not own.
 Never commit real credentials, tokens, or personal data.

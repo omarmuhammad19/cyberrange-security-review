@@ -1,5 +1,7 @@
 # CyberRange Threat Model
 
+![CyberRange Level 1 DFD](level1-dfd.jpg)
+
 ## 1. Assets
 
 | ID | Asset | Why it matters |

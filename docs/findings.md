@@ -2,6 +2,19 @@
 
 Each finding is confirmed manually against the running application (http://127.0.0.1:5000) before it is fixed.
 
+## Priority order
+
+| Rank | Finding | Severity | Why it ranks here | Taught in class |
+|------|---------|----------|-------------------|-----------------|
+| 1 | F-02 SQL injection in /login | Critical | No account needed. One request returns an admin session, so everything else on this list becomes reachable. | Yes |
+| 2 | F-01 Role escalation via /profile | Critical | Any self-registered player becomes admin in two requests, without touching the database. | No |
+| 3 | F-05 SSTI in /search | Critical | Any logged-in user reads SECRET_KEY out of the page, which is a session-forgery primitive for every role. | Yes |
+| 4 | F-06 Path traversal in /challenge-file | Critical | Any logged-in user reads app.py, which hands over the database path, the key handling and every other flaw. | Yes |
+| 5 | F-08 Hardcoded SECRET_KEY and debug=True | Critical | Forging a session needs no account at all, and debug=True turns any server error into a code-execution console. Below the three above because it needs the app started without SECRET_KEY set, or an error triggered. | Yes |
+| 6 | F-03 API over-exposure | High | Read-only, but a player can pull the flag hash of every challenge and other teams' submitted flags, which breaks the competition itself. | No |
+| 7 | F-04 Duplicate scoring | High | A team inflates its own score without limit. No scanner finds it and no other finding depends on it. | No |
+| 8 | F-07 Unpublished challenges exposed | High | Players see and can solve challenges before release. Content leak, not a path to another flaw. | No |
+
 ## F-01: Any user can promote themselves to admin
 
 | Field | Value |
@@ -28,9 +41,7 @@ Each finding is confirmed manually against the running application (http://127.0
 
 **Evidence before fix:** docs/evidence/F-01-before-403.png, docs/evidence/F-01-before-admin.png
 
-Fix: PR #15 (closes #14)
-Evidence after fix: covered by tests/test_f01_profile_role.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f01_profile_role.py
+Fix: PR #15 (closes #14). /profile no longer reads a role field from the request: the POST handler only updates email, and the page renders the role as read-only text. tests/test_f01_profile_role.py asserts the role stays "player" and /manage still returns 403.
 
 ## F-02: SQL Injection in /login leads to full authentication bypass
 
@@ -61,9 +72,7 @@ Regression test: tests/test_f01_profile_role.py
 
 **Evidence before fix:** docs/evidence/F-02-login-success.png, docs/evidence/F-02-api-me-admin.png, docs/evidence/F-02-manage-access.png
 
-Fix: PR #17 (closes #16)
-Evidence after fix: covered by tests/test_f02_login_sqli.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f02_login_sqli.py
+Fix: PR #17 (closes #16). login() now runs a parameterized query with bound parameters, so the UNION payload is matched as a literal username and the login is rejected. tests/test_f02_login_sqli.py replays the original payload and asserts "Invalid credentials".
 
 ## F-03: API endpoints leak data beyond the caller's authorization
 
@@ -100,9 +109,7 @@ Regression test: tests/test_f02_login_sqli.py
 
 **Evidence before fix:** docs/evidence/F-03-api-flag-leak.png, docs/evidence/F-03-unpublished-leak.png, docs/evidence/F-03-team-activity-leak.png
 
-Fix: PR #19 (closes #18)
-Evidence after fix: covered by tests/test_f03_api_overexposure.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f03_api_overexposure.py
+Fix: PR #19 (closes #18). api_challenge() returns a fixed set of safe fields (no flag_hash, no unpublished rows) and 404s anything unpublished; api_team_activity() checks team membership first (403) and no longer selects submitted_flag. tests/test_f03_api_overexposure.py covers both endpoints.
 
 ## F-04: Duplicate scoring on repeated correct flag submissions
 
@@ -133,9 +140,7 @@ Regression test: tests/test_f03_api_overexposure.py
 **Evidence before fix:** docs/evidence/F-04-leaderboard-before-dup.png
 **Evidence of the vulnerability (duplicate accepted before the fix):** docs/evidence/F-04-leaderboard-after-dup.png
 
-Fix: PR #22 (closes #20)
-Evidence after fix: covered by tests/test_f04_duplicate_scoring.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f04_duplicate_scoring.py
+Fix: PR #22 (closes #20). submit() inserts the solve with INSERT OR IGNORE and only awards points when the insert actually happened, and SCHEMA now creates UNIQUE(team_id, challenge_id) on solves, so a repeated or racing submission cannot score twice. tests/test_f04_duplicate_scoring.py resubmits the same correct flag and asserts the score stays at 100.
 
 ## F-05: Server-Side Template Injection (SSTI) in /search
 
@@ -164,9 +169,7 @@ Regression test: tests/test_f04_duplicate_scoring.py
 
 **Evidence before fix:** docs/evidence/F-05-ssti-calc.png, docs/evidence/F-05-ssti-config-leak.png
 
-Fix: PR #23 (closes #21)
-Evidence after fix: covered by tests/test_f05_search_ssti.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f05_search_ssti.py
+Fix: PR #23 (closes #21). page() no longer compiles user content as a template: every page passes user data in as template variables instead of building the template source out of it, and /search parameterizes its LIKE query. tests/test_f05_search_ssti.py sends {{7*7}} and {{config}} and asserts both come back literally.
 
 ## F-06: Path Traversal in /challenge-file allows reading arbitrary server files
 
@@ -196,9 +199,7 @@ curl -i -b cookies.txt "http://127.0.0.1:5000/challenge-file/..%2f..%2fapp.py"
 
 **Evidence before fix:** docs/evidence/F-06-path-traversal-response.png
 
-Fix: PR #25 (closes #24)
-Evidence after fix: covered by tests/test_f06_path_traversal.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f06_path_traversal.py
+Fix: PR #25 (closes #24). challenge_file() resolves the requested path with os.path.realpath and aborts 404 unless the result stays inside the realpath of the uploads folder, so a traversal path is refused. tests/test_f06_path_traversal.py asserts the traversal 404s and a legitimate file still downloads.
 
 ## F-07: Unpublished challenges are exposed through the normal pages (Broken Access Control)
 
@@ -227,9 +228,7 @@ Regression test: tests/test_f06_path_traversal.py
 
 **Evidence before fix:** docs/evidence/F-07-unpublished-in-list.png, docs/evidence/F-07-unpublished-challenge-page.png
 
-Fix: PR #27 (closes #26)
-Evidence after fix: covered by tests/test_f07_unpublished_challenges.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f07_unpublished_challenges.py
+Fix: PR #27 (closes #26). competition() and challenge() now filter on is_published for players and return 404 for an unpublished challenge requested directly, while admin and author still see everything. tests/test_f07_unpublished_challenges.py covers the list, direct access, the published case and the admin preview.
 
 ## F-08: Hardcoded default SECRET_KEY and debug=True in a reachable configuration
 
@@ -257,10 +256,7 @@ Regression test: tests/test_f07_unpublished_challenges.py
 
 **Evidence before fix:** docs/evidence/F-08-debug-traceback.png
 
-Fix: PR #30 (closes #28)
-Evidence after fix: covered by tests/test_f08_secret_key_debug.py, passing on main (full suite: 18 passed)
-Regression test: tests/test_f08_secret_key_debug.py
-
+Fix: PR #30 (closes #28). SECRET_KEY is read from the environment and otherwise generated fresh per start with secrets.token_hex(32), so the published default is gone, and debug mode is on only when FLASK_DEBUG=1. tests/test_f08_secret_key_debug.py imports app.py in a clean interpreter and asserts the key is never the old default and that debug=True is not hardcoded.
 
 ## Known remaining issues (not fixed in this project)
 
